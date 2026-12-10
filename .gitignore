@@ -1,0 +1,13 @@
+# Local agent skills — keep these off GitHub
+.agents/
+skills-lock.json
+
+# Project plan (local only)
+PLAN.md
+
+# Data and model artifacts
+ml-25m/
+data/
+models/
+__pycache__/
+REVIEW_PLAN.md
