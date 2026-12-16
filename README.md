@@ -104,7 +104,24 @@ On the hidden ratings:
 - **Precision@10**, **Recall@10**, **NDCG@10**, and **Hit rate@10** ask whether the top 10 includes movies the user rated at least 4.0 in the hidden set. Users with no hidden rating that high are skipped.
 - **Coverage** is how many distinct eligible movies show up in anyone's top 10. Popularity and the bias model stay low because their lists barely change across users.
 
-A useful model can still show a small Precision@10. Each test user has only a handful of hidden likes out of tens of thousands of candidates.
+A useful model can still show a small Precision@10. Each test user has only a handful of hidden likes out of tens of thousands of candidates. A Precision@10 of 0.15 means about 1.5 of the 10 titles were in that user's hidden liked set.
+
+## Results
+
+From `models/results.csv` (ranking metrics on up to 5,000 test users). RMSE and MAE are the same for every popularity-prior row because that run scored the factorization's rating, not the ranking score.
+
+| Model | RMSE | MAE | Precision@10 | Recall@10 | NDCG@10 | Hit rate@10 | Coverage |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Global mean | 1.057 | 0.837 | 0.004 | 0.004 | 0.005 | 0.037 | 0.032 |
+| Bias model | 0.856 | 0.653 | 0.016 | 0.016 | 0.015 | 0.146 | 0.001 |
+| Popularity | 0.958 | 0.739 | 0.043 | 0.037 | 0.043 | 0.305 | 0.002 |
+| Matrix factorization | 0.772 | 0.584 | 0.020 | 0.017 | 0.024 | 0.148 | 0.129 |
+| MF + prior (w=0.1) | 0.772 | 0.584 | 0.124 | 0.090 | 0.157 | 0.529 | 0.100 |
+| MF + prior (w=0.2) | 0.772 | 0.584 | 0.146 | 0.110 | 0.186 | 0.587 | 0.051 |
+| MF + prior (w=0.3) | 0.772 | 0.584 | 0.151 | 0.115 | 0.192 | 0.604 | 0.030 |
+| MF + prior (w=0.5) | 0.772 | 0.584 | 0.153 | 0.118 | 0.196 | 0.614 | 0.017 |
+
+Matrix factorization is the best rating predictor. On its own it loses to popularity on Precision, recall, NDCG, and hit rate, and it recommends a much wider set of movies (coverage 0.129 versus 0.002). Adding the popularity prior clears the popularity bar: at the serving weight 0.3, about 60% of sampled users get at least one hidden movie they rated 4.0 or higher, and Precision@10 is 0.151. Heavier weights keep raising those ranking numbers a little and keep shrinking coverage.
 
 ## Knobs
 
@@ -128,4 +145,4 @@ The class default for factorization is 12 epochs and regularization 0.02. `train
 - A new user id gets the global popularity list. A new movie cannot be scored until the model is retrained with ratings for it.
 - The served model was refit on the redacted ratings, so the printed table is not a score of that exact file.
 - The prior weight was chosen from the test table. A separate validation split would keep that choice off the reported numbers.
-- `ranking_metrics` currently returns inside the user loop, so the ranking columns reflect the first sampled user only. `PopularityPrior.predict` adds the prior into the rating, so RMSE and MAE rise with the weight in the notebook run. Both are described in [EVALUATION.md](EVALUATION.md) and [TRAIN.md](TRAIN.md).
+- The notebook source does not match the table above. `ranking_metrics` returns inside the user loop and divides NDCG by the ideal discount vector instead of its sum. `PopularityPrior.predict` adds the prior to the rating, so a new run would change RMSE and MAE with the weight. `latency_metrics` multiplies the result of `list.append` by 1000 and raises `TypeError`. See [EVALUATION.md](EVALUATION.md).
