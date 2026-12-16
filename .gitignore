@@ -1,7 +1,3 @@
-# Local agent skills — keep these off GitHub
-.agents/
-skills-lock.json
-
 # Project plan (local only)
 PLAN.md
 
